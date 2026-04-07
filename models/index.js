@@ -17,5 +17,6 @@ db.sequelize = sequelize
 
 db.Laporan = require("./laporan.model.js")(sequelize, Sequelize)
 db.UserProfile = require("./user_profile.model.js")(sequelize, Sequelize)
+db.PendingReport = require("./pending_report.model.js")(sequelize, Sequelize)
 
 module.exports = db

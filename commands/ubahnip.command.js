@@ -1,9 +1,10 @@
 const db = require('../models');
+const { normalizeProfileInput } = require('../utils/normalizeProfileInput');
 
 module.exports = (bot) => {
   bot.onText(/\/ubahnip(?:\s+(.+))?/, async (msg, match) => {
     const userId = msg.from.id;
-    const nip = match[1]?.trim();
+    const nip = normalizeProfileInput(match[1]);
 
     if (!nip) {
       return bot.sendMessage(msg.chat.id, '⚠️ Format salah. Gunakan: `/ubahnip <nomor NIP>`\n\nContoh: `/ubahnip 198909092020121001`', {

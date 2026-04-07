@@ -2,6 +2,7 @@ const ExcelJS = require('exceljs');
 const fs = require('fs');
 const path = require('path');
 const db = require('../models');
+const { logEvent } = require('../utils/logger');
 
 const moment = require('moment');
 require('moment/locale/id');
@@ -77,7 +78,9 @@ module.exports = (bot) => {
     } else {
       bulan = moment().month();
       tahun = moment().year();
-    }
+    }
+    let filepath = null;
+    const startedAt = Date.now();
 
     try {
       // --- Pengambilan Data (Tidak Berubah) ---
@@ -262,15 +265,34 @@ module.exports = (bot) => {
 
       // --- Penyimpanan File (Tidak Berubah) ---
       const namaBulan = bulan !== null ? moment().month(bulan).format('MMMM') : '';
-      const namaFile = `laporan_${userId}_${namaBulan}_${tahun || 'semua'}.xlsx`;
-      const filepath = path.join(__dirname, '..', namaFile);
+      const uniqueSuffix = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const namaFile = `laporan_${userId}_${namaBulan}_${tahun || 'semua'}_${uniqueSuffix}.xlsx`;
+      filepath = path.join(__dirname, '..', namaFile);
 
       await workbook.xlsx.writeFile(filepath);
       await bot.sendDocument(chatId, filepath);
-      fs.unlinkSync(filepath);
+      logEvent({
+        event: 'laporan_export',
+        userId,
+        action: 'unduh',
+        status: 'success',
+        durationMs: Date.now() - startedAt,
+      });
     } catch (err) {
       console.error('❌ Gagal unduh laporan:', err);
       bot.sendMessage(chatId, '❌ Gagal mengunduh laporan.');
+      logEvent({
+        event: 'laporan_export',
+        userId,
+        action: 'unduh',
+        status: 'error',
+        durationMs: Date.now() - startedAt,
+        error: err.message,
+      });
+    } finally {
+      if (filepath && fs.existsSync(filepath)) {
+        fs.unlinkSync(filepath);
+      }
     }
   });
 };

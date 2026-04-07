@@ -1,13 +1,12 @@
 const { execSync } = require('child_process');
-const { storageUrl } = require('../config/keys');
 
 exports.getReplyMarkup = () => ({
   inline_keyboard: [[
-    { text: '✅ Simpan', callback_data: 'simpan' },
-    { text: '✅ Asli', callback_data: 'simpan_asli' },
-    { text: '♻️ Ulangi', callback_data: 'ulang' },
-    { text: '❌ Batal', callback_data: 'batal' }
-  ]]
+    { text: '✅ Simpan', callback_data: 'laporan:simpan' },
+    { text: '✅ Asli', callback_data: 'laporan:simpan_asli' },
+    { text: '♻️ Ulangi', callback_data: 'laporan:ulang' },
+    { text: '❌ Batal', callback_data: 'laporan:batal' },
+  ]],
 });
 
 exports.generateCaption = ({ fileName, deskripsi, retryCount, duration }) => {
@@ -25,19 +24,28 @@ exports.generateCaption = ({ fileName, deskripsi, retryCount, duration }) => {
 
 exports.cleanDeskripsiAI = (text) => {
   if (!text) return '';
-  
-  return text
+
+  let cleaned = text
     .trim()
-    .replace(/^["“]|["”]$/g, '')                    // hilangkan kutip awal/akhir
-    .replace(/^.*?:\s*/i, '')                       // hilangkan awalan seperti "Deskripsi:" atau sejenisnya
-    .replace(/\s+/g, ' ');                          // normalisasi spasi berlebih
+    .replace(/^["“]|["”]$/g, '')
+    .replace(/^.*?:\s*/i, '')
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([,.;:!?])/g, '$1')
+    .replace(/([,.;:!?])([^\s])/g, '$1 $2')
+    .trim();
+
+  if (cleaned && /^[a-z]/.test(cleaned)) {
+    cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  }
+
+  return cleaned;
 };
 
 exports.getLatestGitTag = () => {
   try {
-    // Get latest tag, fallback to 'v1.0.0' if not found
     return execSync('git describe --tags --abbrev=0').toString().trim();
   } catch (e) {
     return 'v1.0.0';
   }
-}
+};
