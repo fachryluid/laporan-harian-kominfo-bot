@@ -1,8 +1,8 @@
 # Draf Standar Operasional Prosedur (SOP)
 ## Penggunaan Aplikasi Bot Laporan Harian Diskominfo Kabupaten Buol
 
-**Nomor Dokumen**: `[Diisi sesuai tata naskah dinas]`  
-**Tanggal Terbit**: `[Diisi]`  
+**Nomor Dokumen**:
+**Tanggal Terbit**:
 **Revisi**: `00 (Draft Awal)`  
 **Unit Penanggung Jawab**: `Bidang E-Government, Dinas Komunikasi, Informatika, Statistik dan Persandian Kabupaten Buol`
 
@@ -102,8 +102,8 @@ SOP ini berlaku bagi seluruh pegawai yang menggunakan Bot Laporan Harian Diskomi
 ```mermaid
 flowchart TD
     A["Mulai hari kerja"] --> B["Buka bot Telegram"]
-    B --> C["Pastikan profil lengkap:\n/profil lalu /ubahnama /ubahnip /ubahjabatan /ubahunit bila perlu"]
-    C --> D["Kirim laporan:\nTeks biasa atau Foto + caption"]
+    B --> C["Pastikan profil lengkap: /profil lalu /ubahnama /ubahnip /ubahjabatan /ubahunit bila perlu"]
+    C --> D["Kirim laporan: Teks biasa atau Foto + caption"]
 
     D --> E{"Input valid?"}
     E -- "Tidak (mis. foto tanpa caption)" --> D
