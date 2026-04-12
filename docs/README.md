@@ -15,6 +15,9 @@ Dokumen ini menjadi peta cepat untuk engineer baru maupun AI agent berikutnya.
 - [panduan-penggunaan-sistem.md](./panduan-penggunaan-sistem.md)  
   Panduan penggunaan untuk pegawai (siap disebarkan dalam format PDF/Word).
 
+- [laporan-hasil-pembuatan-aplikasi.md](./laporan-hasil-pembuatan-aplikasi.md)  
+  Laporan pertanggungjawaban hasil pembuatan aplikasi (perencanaan, pelaksanaan, evaluasi, dan rekomendasi).
+
 - [log-perkembangan-dan-perbaikan.md](./log-perkembangan-dan-perbaikan.md)  
   Ringkasan history development dari tahap awal hingga terbaru (perkembangan fitur dan perbaikan sistem).
 
