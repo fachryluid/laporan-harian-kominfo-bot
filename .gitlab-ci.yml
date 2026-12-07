@@ -1,5 +1,20 @@
 stages:
+  - test
   - deploy
+
+# Deploy hanya berjalan jika lint dan tes lolos.
+test:
+  stage: test
+  image: node:22
+  tags:
+    - deploy-via-ssh
+  script:
+    - npm ci
+    - npm run lint
+    - npm test
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_TAG =~ /^v.*/'
 
 deploy_to_production:
   stage: deploy
@@ -14,11 +29,21 @@ deploy_to_production:
       echo "${SSH_PRIVATE_KEY}" | tr -d '\r' | ssh-add -
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
+    # Isi variabel CI SSH_KNOWN_HOSTS (output ssh-keyscan) untuk verifikasi host server.
+    - |
+      if [ -n "${SSH_KNOWN_HOSTS}" ]; then
+        echo "${SSH_KNOWN_HOSTS}" | tr -d '\r' > ~/.ssh/known_hosts
+        printf 'Host *\n  StrictHostKeyChecking yes\n' > ~/.ssh/config
+      else
+        echo "PERINGATAN: SSH_KNOWN_HOSTS belum diisi, host server tidak diverifikasi."
+        printf 'Host *\n  StrictHostKeyChecking no\n' > ~/.ssh/config
+      fi
 
   script:
     - |
       echo "Deploying ref: ${CI_COMMIT_REF_NAME} to ${SSH_TARGET}..."
-      ssh -o StrictHostKeyChecking=no -p "${SSH_PORT}" "${SSH_TARGET}" << EOF
+      ssh -p "${SSH_PORT}" "${SSH_TARGET}" << EOF
+        set -e
         cd laporan-harian-kominfo-bot
         git fetch --all --tags
         git checkout ${CI_COMMIT_REF_NAME}

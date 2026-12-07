@@ -53,7 +53,7 @@ SOP ini berlaku bagi seluruh pegawai yang menggunakan Bot Laporan Harian Diskomi
 
 ## 7. Ketentuan Umum
 1. Setiap laporan harus menggambarkan kegiatan nyata yang dilaksanakan.
-2. Jika mengirim foto, wajib menyertakan caption deskripsi kegiatan.
+2. Satu laporan hanya memuat 1 foto atau 1 video (maksimal 20 MB), wajib disertai caption deskripsi kegiatan.
 3. Profil pegawai wajib lengkap agar hasil deskripsi AI optimal:
    - Nama
    - NIP

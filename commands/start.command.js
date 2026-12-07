@@ -1,8 +1,9 @@
+const { commandRegex } = require('../utils/commandRegex');
 const db = require('../models');
-const { getLatestGitTag } = require('../utils/helpers');
+const { getLatestGitTag, escapeHtml } = require('../utils/helpers');
 
 module.exports = (bot) => {
-  bot.onText(/\/start/, async (msg) => {
+  bot.onText(commandRegex('start'), async (msg) => {
     const userId = msg.from.id;
     const userProfile = await db.UserProfile.findByPk(userId);
 
@@ -12,21 +13,21 @@ module.exports = (bot) => {
     const version = getLatestGitTag();
 
     const welcomeMessage = `
-👋 Hai, ${username}!
-Selamat datang di *Bot Laporan Harian Diskominfo-SP Kab. Buol*.
+👋 Hai, ${escapeHtml(username)}!
+Selamat datang di <b>Bot Laporan Harian Diskominfo-SP Kab. Buol</b>.
 
-📝 *Cara mengisi laporan:*
-- Kirim *teks biasa* → akan disimpan sebagai laporan harian.
-- Kirim *foto dengan caption* → akan disimpan beserta gambar.
+📝 <b>Cara mengisi laporan:</b>
+- Kirim <b>teks biasa</b> → akan disimpan sebagai laporan harian.
+- Kirim <b>1 foto atau 1 video dengan caption</b> → akan disimpan beserta filenya.
 
-📋 *Perintah yang tersedia:*
+📋 <b>Perintah yang tersedia:</b>
 /commands - Lihat daftar perintah yang tersedia.
 
 🚀 Silakan mulai dengan mengirim laporan harianmu sekarang juga.
 
-Bot ini dikembangkan oleh *Bidang E-Government - Dinas Komunikasi, Informatika, Statistik Dan Persandian Kab. Buol*. ${version} © 2025. All rights reserved.
+Bot ini dikembangkan oleh <b>Bidang E-Government - Dinas Komunikasi, Informatika, Statistik Dan Persandian Kab. Buol</b>. ${escapeHtml(version)} © 2025. All rights reserved.
     `;
 
-    bot.sendMessage(chatId, welcomeMessage, { parse_mode: 'Markdown' });
+    bot.sendMessage(chatId, welcomeMessage, { parse_mode: 'HTML' });
   });
 };

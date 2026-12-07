@@ -1,16 +1,17 @@
 require('dotenv').config();
 const TelegramBot = require('node-telegram-bot-api');
 const fs = require('fs');
-const path = require('path');
 const db = require('./models');
 const { runMigrations } = require('./db/migrate');
 const { registerCommands, getCommandNames } = require('./utils/commandLoader');
 const { logEvent } = require('./utils/logger');
+const { guardCommands } = require('./utils/guardCommands');
+const { UPLOADS_DIR } = require('./utils/uploads');
 
 const bot = new TelegramBot(process.env.TELEGRAM_BOT_TOKEN, {
   polling: {
     interval: 1000,
-    autoStart: true,
+    autoStart: false, // mulai setelah database & handler siap agar pesan tidak hilang
     params: { timeout: 10 },
   },
 });
@@ -53,10 +54,10 @@ function normalizeCommand(rawCommand) {
     await waitForDb();
     await setupSchema();
 
-    registerCommands(bot);
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
-    const uploadsDir = path.join(__dirname, 'uploads');
-    if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir);
+    guardCommands(bot);
+    registerCommands(bot);
 
     bot.on('message', onMessage(bot));
     bot.on('callback_query', onCallback(bot));
@@ -69,9 +70,10 @@ function normalizeCommand(rawCommand) {
       }
     });
 
+    await bot.startPolling();
     console.log('🤖 Bot Telegram siap menerima pesan...');
   } catch (err) {
-    console.error('❌ Gagal koneksi/inisialisasi database:', err);
+    console.error('❌ Gagal inisialisasi bot:', err);
     process.exit(1);
   }
 })();

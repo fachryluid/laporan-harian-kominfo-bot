@@ -5,13 +5,27 @@ const moment = require('moment');
 require('moment/locale/id');
 const db = require('../models');
 const { logEvent } = require('../utils/logger');
+const { commandRegex } = require('../utils/commandRegex');
 
 moment.locale('id');
 
-const AUTHORIZED_MONITORING = {
-  phone: '+6282296303814',
-  telegramUserIds: [8169135750],
-};
+// Diisi lewat env MONITORING_USER_IDS (ID Telegram dipisah koma).
+function getAuthorizedIds() {
+  return (process.env.MONITORING_USER_IDS || '')
+    .split(',')
+    .map((id) => Number(id.trim()))
+    .filter(Boolean);
+}
+
+// Hari kerja (Senin-Jumat) dalam periode, sampai hari ini. Hari libur nasional tidak dikecualikan.
+function countWorkdays(start, end) {
+  const last = moment.min(moment(end), moment());
+  let total = 0;
+  for (const day = moment(start); day.isSameOrBefore(last, 'day'); day.add(1, 'day')) {
+    if (day.day() >= 1 && day.day() <= 5) total += 1;
+  }
+  return total;
+}
 
 function hasCompleteProfile(profile) {
   if (!profile) return false;
@@ -41,21 +55,20 @@ function parsePeriod(arg) {
 }
 
 module.exports = (bot) => {
-  bot.onText(/\/monitoring(?:\s+(.+))?/, async (msg, match) => {
+  bot.onText(commandRegex('monitoring'), async (msg, match) => {
     const chatId = msg.chat.id;
     const userId = Number(msg.from.id);
     const arg = match[1];
     const startedAt = Date.now();
     let filepath = null;
 
-    if (!AUTHORIZED_MONITORING.telegramUserIds.includes(userId)) {
+    if (!getAuthorizedIds().includes(userId)) {
       await bot.sendMessage(chatId, '⛔ Command ini hanya dapat digunakan oleh petugas monitoring yang berwenang.');
       logEvent({
         event: 'monitoring_export',
         userId,
         action: 'unauthorized_access',
         status: 'error',
-        extra: { configured_phone: AUTHORIZED_MONITORING.phone },
       });
       return;
     }
@@ -160,6 +173,11 @@ module.exports = (bot) => {
         ? totalLaporan / activeUsers
         : 0;
 
+      const workdays = countWorkdays(awalBulan, akhirBulan);
+      const averageActiveDays = [...perUser.values()]
+        .reduce((sum, user) => sum + user.activeDates.size, 0) / activeUsers;
+      const intensityRate = workdays ? Math.min(100, (averageActiveDays / workdays) * 100) : 0;
+
       const workbook = new ExcelJS.Workbook();
 
       const summary = workbook.addWorksheet('Ringkasan');
@@ -176,7 +194,7 @@ module.exports = (bot) => {
         { indikator: 'Rata-rata Laporan per Pengguna Aktif', nilai: averagePerUser.toFixed(2) },
         { indikator: 'Laporan dengan Deskripsi AI', nilai: `${totalAI} (${aiAdoptionRate.toFixed(2)}%)` },
         { indikator: 'Laporan Disimpan sebagai Asli', nilai: `${totalOriginal} (${(100 - aiAdoptionRate).toFixed(2)}%)` },
-        { indikator: 'Laporan dengan Dokumentasi Foto', nilai: `${totalFoto} (${photoDocumentationRate.toFixed(2)}%)` },
+        { indikator: 'Laporan dengan Dokumentasi Foto/Video', nilai: `${totalFoto} (${photoDocumentationRate.toFixed(2)}%)` },
         { indikator: 'Pengguna Aktif dengan Profil Lengkap', nilai: `${usersWithCompleteProfile}/${activeUsers} (${profileCompletenessRate.toFixed(2)}%)` },
       ]);
 
@@ -203,16 +221,16 @@ module.exports = (bot) => {
           interpretasi: aiAdoptionRate >= 60 ? 'Pemanfaatan baik' : 'Perlu sosialisasi manfaat AI',
         },
         {
-          aspek: 'Ketersediaan dokumentasi foto',
-          metode: 'Proporsi laporan yang memiliki file foto',
+          aspek: 'Ketersediaan dokumentasi foto/video',
+          metode: 'Proporsi laporan yang memiliki file foto/video',
           capaian: `${photoDocumentationRate.toFixed(2)}%`,
           interpretasi: photoDocumentationRate >= 40 ? 'Cukup baik' : 'Perlu dorongan bukti dokumentasi',
         },
         {
           aspek: 'Intensitas pelaporan',
-          metode: 'Rata-rata jumlah laporan per pengguna aktif',
-          capaian: averagePerUser.toFixed(2),
-          interpretasi: averagePerUser >= 1 ? 'Aktif' : 'Perlu peningkatan kedisiplinan input',
+          metode: 'Rata-rata hari melapor per pengguna aktif dibanding hari kerja berjalan',
+          capaian: `${intensityRate.toFixed(2)}% (${averageActiveDays.toFixed(1)}/${workdays} hari)`,
+          interpretasi: intensityRate >= 60 ? 'Aktif' : 'Perlu peningkatan kedisiplinan input',
         },
       ]);
 
@@ -244,7 +262,7 @@ module.exports = (bot) => {
         { header: 'Rata-rata/Hari Aktif', key: 'rerata', width: 20 },
         { header: 'Simpan AI', key: 'ai', width: 12 },
         { header: 'Simpan Asli', key: 'asli', width: 12 },
-        { header: 'Dengan Foto', key: 'foto', width: 12 },
+        { header: 'Dengan Foto/Video', key: 'foto', width: 12 },
         { header: 'Profil Lengkap', key: 'profil', width: 14 },
       ];
       userSheet.getRow(1).font = { bold: true };

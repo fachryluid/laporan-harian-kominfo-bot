@@ -16,12 +16,12 @@ services:
     restart: always
     environment:
       MYSQL_DATABASE: laporan_harian_kominfo_bot
-      MYSQL_ROOT_PASSWORD: password
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-${DB_PASSWORD:?DB_PASSWORD wajib diisi di .env}}
       TZ: Asia/Makassar
     volumes:
       - db_data:/var/lib/mysql
     healthcheck:
-      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost", "-p=password" ]
+      test: [ "CMD-SHELL", "mysqladmin ping -h localhost -p\"$$MYSQL_ROOT_PASSWORD\"" ]
       interval: 5s
       retries: 10
 

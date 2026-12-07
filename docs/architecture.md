@@ -59,9 +59,9 @@ flowchart TD
     M8 -- "Ya" --> M10["Kirim loading message"]
     M10 --> M11["Perbaiki deskripsi via AI"]
     M11 --> M12["Normalisasi hasil AI"]
-    M12 --> M13{"Ada foto?"}
-    M13 -- "Ya" --> M14["Unduh foto ke /uploads"]
-    M13 -- "Tidak" --> M15["Lewati unduh foto"]
+    M12 --> M13{"Ada foto/video?"}
+    M13 -- "Ya" --> M14["Unduh file ke /uploads"]
+    M13 -- "Tidak" --> M15["Lewati unduh file"]
     M14 --> M16["Upsert pending_reports"]
     M15 --> M16
     M16 --> M17["Edit pesan jadi preview + inline actions"]
@@ -130,10 +130,13 @@ Pemrosesan deskripsi menggunakan fallback berjenjang untuk menjaga ketersediaan 
 ```mermaid
 flowchart TD
     A1{"GEMINI_API_KEY tersedia?"}
-    A1 -- "Ya" --> A2["Call Gemini API"]
+    A1 -- "Ya" --> A2["gemini-3.1-flash-lite"]
     A2 --> A3{"Sukses?"}
     A3 -- "Ya" --> A7["Return hasil Gemini"]
-    A3 -- "Tidak" --> A4["Call API lokal"]
+    A3 -- "Tidak" --> A9["gemini-2.5-flash-lite"]
+    A9 --> A10{"Sukses?"}
+    A10 -- "Ya" --> A7
+    A10 -- "Tidak" --> A4["Call API lokal"]
     A1 -- "Tidak" --> A4
     A4 --> A5{"Sukses?"}
     A5 -- "Ya" --> A8["Return hasil API lokal"]

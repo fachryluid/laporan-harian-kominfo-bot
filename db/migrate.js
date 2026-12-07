@@ -38,7 +38,6 @@ async function runMigrations() {
   const queryInterface = db.sequelize.getQueryInterface();
 
   for (const migrationFile of migrationFiles) {
-    // eslint-disable-next-line global-require, import/no-dynamic-require
     const migration = require(migrationFile.fullPath);
     const migrationId = migration.id || migrationFile.file;
 

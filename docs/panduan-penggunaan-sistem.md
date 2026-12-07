@@ -40,14 +40,33 @@ Contoh:
 /ubahunit Dinas Komunikasi, Informatika, Statistik dan Persandian
 ```
 
+### Memori AI (opsional)
+Anda dapat menyesuaikan hasil perbaikan AI:
+1. `/gaya <preferensi>`: cara kalimat ditulis, misalnya `/gaya Buat kalimat singkat` (maksimal 5).
+2. `/ingat <informasi>`: tupoksi, aplikasi, atau singkatan, misalnya `/ingat SIMPEG aplikasi kepegawaian yang saya kelola` (maksimal 10).
+3. `/memori`: melihat dan menghapus memori.
+4. `/lupakan semua`: mengosongkan semua memori.
+
+Memori dikirim ke layanan AI, jadi jangan menulis data rahasia atau data pribadi. Memori tidak dipakai untuk menambah kegiatan yang tidak Anda tulis.
+
+### Mematikan AI (opsional)
+Ketik `/setting` lalu tekan **Matikan AI** jika ingin memakai kalimat sendiri. Laporan langsung tersimpan tanpa konfirmasi.
+
+### Mengubah atau menghapus laporan
+1. Tekan tombol **Edit** atau **Hapus** pada pesan laporan tersimpan.
+2. Atau gunakan `/editlaporanterakhir` dan `/hapuslaporanterakhir`.
+3. Saat mengedit, balas (reply) pesan bot dengan deskripsi baru, atau ketik `/editlaporanterakhir <deskripsi baru>`.
+
 ## 6. Cara Mengirim Laporan Harian
 Laporan bisa dikirim dengan dua cara:
 1. Teks biasa.
-2. Foto disertai caption.
+2. Satu foto atau satu video (maksimal 20 MB) disertai caption.
 
 Catatan penting:
-1. Jika mengirim foto tanpa caption, laporan akan ditolak sistem.
-2. Isi laporan harus berdasarkan kegiatan nyata yang dilakukan.
+1. Jika mengirim foto/video tanpa caption, laporan akan ditolak sistem.
+2. Mengirim beberapa foto/video sekaligus (album) atau sebagai file juga ditolak.
+3. Jika AI sedang tidak tersedia, teks asli Anda tetap bisa disimpan.
+4. Isi laporan harus berdasarkan kegiatan nyata yang dilakukan.
 
 ## 7. Proses Konfirmasi Laporan
 Setelah laporan dikirim, bot akan menampilkan preview deskripsi dan tombol aksi:
@@ -74,7 +93,7 @@ Jika terjadi kesalahan input:
 Contoh:
 ```text
 /unduh
-/unduh Juni 2025
+/unduh Maret 2026
 ```
 
 Output:

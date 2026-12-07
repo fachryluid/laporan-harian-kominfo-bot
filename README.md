@@ -3,11 +3,13 @@
 Bot Telegram untuk pencatatan laporan harian ASN dengan dukungan AI (perbaikan deskripsi), penyimpanan MySQL, dan ekspor Excel.
 
 ## Fitur Utama
-- Input laporan via Telegram (teks biasa atau foto+caption).
+- Input laporan via Telegram (teks biasa, atau 1 foto/video + caption, maks. 20 MB).
+- Bot hanya melayani chat pribadi.
 - Validasi profil wajib lengkap sebelum proses AI (nama, NIP, jabatan, unit kerja).
 - Perbaikan deskripsi dengan AI:
-- Prioritas Gemini (`GEMINI_API_KEY`).
+- Urutan: `gemini-3.1-flash-lite` -> `gemini-2.5-flash-lite` (`GEMINI_API_KEY`, bisa diubah lewat `GEMINI_MODELS`).
 - Fallback API lokal (`https://api-chat.buolkab.go.id/v1/chat`).
+- Jika semua AI gagal, teks asli pengguna tetap bisa disimpan.
 - Draft laporan sementara disimpan durable di tabel `pending_reports`.
 - Konfirmasi user via inline button:
 - Simpan versi AI.
@@ -17,7 +19,7 @@ Bot Telegram untuk pencatatan laporan harian ASN dengan dukungan AI (perbaikan d
 - Hapus laporan terakhir dengan konfirmasi
 - Ekspor Excel bulanan (`/unduh`) dengan 2 sheet:
 - `Laporan` (rekap utama)
-- `Detail` (deskripsi asli, deskripsi AI, link foto)
+- `Detail` (deskripsi asli, deskripsi AI, link foto/video)
 - Landing page web sederhana (Express + EJS + Tailwind CSS output statis)
 
 ## Stack
@@ -52,6 +54,8 @@ Buat file `.env` dengan variabel berikut:
 ```env
 TELEGRAM_BOT_TOKEN=
 GEMINI_API_KEY=
+GEMINI_MODELS=gemini-3.1-flash-lite,gemini-2.5-flash-lite
+MONITORING_USER_IDS=
 DB_HOST=
 DB_NAME=
 DB_USERNAME=
@@ -61,7 +65,10 @@ PORT=3000
 NODE_ENV=development
 ```
 
+Contoh lengkap ada di `.env.example`.
+
 Catatan:
+- `MONITORING_USER_IDS` berisi ID Telegram petugas `/monitoring` (pisahkan dengan koma). Jika kosong, tidak ada yang bisa memakainya.
 - `GEMINI_API_KEY` opsional. Jika kosong, sistem langsung pakai fallback API lokal.
 - `STORAGE_URL` dipakai untuk hyperlink foto pada sheet `Detail` saat ekspor Excel.
 
@@ -89,6 +96,12 @@ Production compose:
 npm run docker:compose:prod
 ```
 
+## Tes & Lint
+```bash
+npm test
+npm run lint
+```
+
 ## Database & Migration
 Script tersedia:
 - `npm run migrate` -> jalankan migration versioned
@@ -107,9 +120,16 @@ Kebijakan runtime:
 - `/ubahnip <nip>`
 - `/ubahjabatan <jabatan>`
 - `/ubahunit <unit kerja>`
+- `/gaya <preferensi>` (maks. 5 butir, 150 karakter)
+- `/ingat <konteks kerja>` (maks. 10 butir, 300 karakter)
+- `/memori`
+- `/lupakan semua`
+- `/setting` (aktif/nonaktifkan AI; jika nonaktif laporan langsung tersimpan)
+- `/editlaporanterakhir [deskripsi baru]`
 - `/hapuslaporanterakhir`
 - `/unduh`
 - `/unduh <Bulan Tahun>` (contoh: `/unduh Juni 2025`)
+- `/monitoring [Bulan Tahun]` (khusus petugas)
 
 ## Dokumentasi Lanjutan
 - [Docs Index](./docs/README.md)

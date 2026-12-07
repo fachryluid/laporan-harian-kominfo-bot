@@ -15,6 +15,10 @@ Minimal yang dibutuhkan:
 
 Tambahan:
 - `GEMINI_API_KEY` (opsional)
+- `GEMINI_MODELS` (opsional, default `gemini-3.1-flash-lite,gemini-2.5-flash-lite`)
+- `MONITORING_USER_IDS` (ID Telegram petugas `/monitoring`, pisahkan dengan koma)
+- `MYSQL_ROOT_PASSWORD` (opsional untuk container MySQL, default `DB_PASSWORD`)
+- Variabel CI `SSH_KNOWN_HOSTS` (output `ssh-keyscan`) untuk verifikasi host saat deploy
 - `STORAGE_URL` (default `http://localhost:3000/uploads`)
 - `PORT` (default `3000`)
 - `NODE_ENV` (`development` atau `production`)

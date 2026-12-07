@@ -6,7 +6,7 @@ module.exports = (sequelize, Sequelize) => {
       primaryKey: true
     },
     nama: {
-      type: Sequelize.STRING(50),
+      type: Sequelize.STRING(150),
       allowNull: true,
     },
     nip: {
@@ -14,11 +14,16 @@ module.exports = (sequelize, Sequelize) => {
       allowNull: true,
     },
     jabatan: {
-      type: Sequelize.STRING(100),
+      type: Sequelize.STRING(150),
       allowNull: true,
     },
+    ai_enabled: {
+      type: Sequelize.BOOLEAN,
+      allowNull: false,
+      defaultValue: true,
+    },
     unit_kerja: {
-      type: Sequelize.STRING(100),
+      type: Sequelize.STRING(200),
       allowNull: true,
     },
   });

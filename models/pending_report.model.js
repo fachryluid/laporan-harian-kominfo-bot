@@ -13,8 +13,16 @@ module.exports = (sequelize, Sequelize) => {
       type: Sequelize.BIGINT,
       allowNull: false,
     },
+    draft_id: {
+      type: Sequelize.STRING(16),
+      allowNull: true,
+    },
+    message_date: {
+      type: Sequelize.DATE,
+      allowNull: true,
+    },
     username: {
-      type: Sequelize.STRING(50),
+      type: Sequelize.STRING(150),
       allowNull: false,
     },
     raw: {
@@ -23,7 +31,7 @@ module.exports = (sequelize, Sequelize) => {
     },
     deskripsi_ai: {
       type: Sequelize.TEXT,
-      allowNull: false,
+      allowNull: true,
     },
     file_name: {
       type: Sequelize.STRING,

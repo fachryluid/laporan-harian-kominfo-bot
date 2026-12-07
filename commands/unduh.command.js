@@ -3,6 +3,9 @@ const fs = require('fs');
 const path = require('path');
 const db = require('../models');
 const { logEvent } = require('../utils/logger');
+const { commandRegex } = require('../utils/commandRegex');
+const { getSesiJamKerja } = require('../utils/jamKerja');
+const { storageUrl } = require('../config/keys');
 
 const moment = require('moment');
 require('moment/locale/id');
@@ -15,52 +18,8 @@ const borderProperties = {
   right: { style: 'thin' }
 };
 
-/**
- * Fungsi untuk menentukan sesi jam kerja berdasarkan waktu kegiatan.
- * @param {moment.Moment} dateTime - Objek moment dari waktu kegiatan.
- * @returns {string} - String rentang waktu sesi atau waktu asli jika di luar jam kerja.
- */
-function getSesiJamKerja(dateTime) {
-  const day = dateTime.day(); // 0 = Minggu, 1 = Senin, ..., 6 = Sabtu
-  const time = dateTime.clone();
-
-  // Senin - Kamis (day 1 sampai 4)
-  if (day >= 1 && day <= 4) {
-    const startMorning = time.clone().set({ hour: 7, minute: 30, second: 0 });
-    const endMorning = time.clone().set({ hour: 12, minute: 0, second: 0 });
-    const startAfternoon = time.clone().set({ hour: 13, minute: 0, second: 0 });
-    const endAfternoon = time.clone().set({ hour: 16, minute: 0, second: 0 });
-
-    if (time.isBetween(startMorning, endMorning, null, '[]')) {
-      return '07:30 s.d 12:00';
-    }
-    if (time.isBetween(startAfternoon, endAfternoon, null, '[]')) {
-      return '13:00 s.d 16:00';
-    }
-  }
-
-  // Jumat (day 5)
-  if (day === 5) {
-    const startMorning = time.clone().set({ hour: 7, minute: 30, second: 0 });
-    const endMorning = time.clone().set({ hour: 11, minute: 30, second: 0 });
-    const startAfternoon = time.clone().set({ hour: 13, minute: 0, second: 0 });
-    const endAfternoon = time.clone().set({ hour: 16, minute: 30, second: 0 });
-
-    if (time.isBetween(startMorning, endMorning, null, '[]')) {
-      return '07:30 s.d 11:30';
-    }
-    if (time.isBetween(startAfternoon, endAfternoon, null, '[]')) {
-      return '13:00 s.d 16:30';
-    }
-  }
-
-  // Default: di luar jam kerja, kembalikan waktu asli
-  return dateTime.format('HH:mm');
-}
-
-
 module.exports = (bot) => {
-  bot.onText(/\/unduh(?:\s+(.+))?/, async (msg, match) => {
+  bot.onText(commandRegex('unduh'), async (msg, match) => {
     const chatId = msg.chat.id;
     const userId = msg.from.id;
     const arg = match[1];
@@ -78,7 +37,7 @@ module.exports = (bot) => {
     } else {
       bulan = moment().month();
       tahun = moment().year();
-    }
+    }
     let filepath = null;
     const startedAt = Date.now();
 
@@ -214,7 +173,7 @@ module.exports = (bot) => {
       const worksheetDetail = workbook.addWorksheet('Detail');
 
       // Header baru
-      worksheetDetail.addRow(['Tanggal', 'Jam', 'Deskripsi Asli', 'Deskripsi AI', 'Foto Dokumentasi']);
+      worksheetDetail.addRow(['Tanggal', 'Jam', 'Deskripsi Asli', 'Deskripsi AI', 'Dokumentasi (Foto/Video)']);
       const headerRowDetail = worksheetDetail.getRow(1);
       headerRowDetail.font = { bold: true, name: 'Cambria', size: 11 };
       headerRowDetail.alignment = { horizontal: 'center', vertical: 'middle' };
@@ -240,7 +199,7 @@ module.exports = (bot) => {
           jam,
           lapor.deskripsi,
           lapor.deskripsi_ai || '-', // Tampilkan '-' jika deskripsi AI null
-          lapor.foto ? { text: lapor.foto, hyperlink: `${process.env.STORAGE_URL}/${lapor.foto}` } : '-' // Buat link jika ada foto, jika tidak tampilkan '-'
+          lapor.foto ? { text: lapor.foto, hyperlink: `${storageUrl}/${lapor.foto}` } : '-' // Buat link jika ada foto, jika tidak tampilkan '-'
         ];
 
         const detailRow = worksheetDetail.addRow(rowData);

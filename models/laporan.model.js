@@ -5,7 +5,7 @@ module.exports = (sequelize, Sequelize) => {
       allowNull: false,
     },
     username: {
-      type: Sequelize.STRING(50),
+      type: Sequelize.STRING(150),
       allowNull: false,
     },
     deskripsi: {
