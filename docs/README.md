@@ -9,6 +9,12 @@ Dokumen ini menjadi peta cepat untuk engineer baru maupun AI agent berikutnya.
 - [bot-flow.md](./bot-flow.md)  
   Alur end-to-end pesan Telegram, callback, state pending, dan ekspor.
 
+- [api.md](./api.md)  
+  Cara kerja API integrasi dan aturan keamanannya.
+
+- [openapi-admin.yaml](./openapi-admin.yaml)  
+  Spesifikasi OpenAPI untuk API kelola API key.
+
 - [operations.md](./operations.md)  
   Setup lokal, command operasional, migration, Docker, dan CI deploy.
 

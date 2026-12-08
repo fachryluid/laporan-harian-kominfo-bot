@@ -134,6 +134,7 @@ Kebijakan runtime:
 ## Dokumentasi Lanjutan
 - [Docs Index](./docs/README.md)
 - [Arsitektur](./docs/architecture.md)
+- [API Integrasi](./docs/api.md)
 - [Alur Bot](./docs/bot-flow.md)
 - [Operasional & Deploy](./docs/operations.md)
 - [AI Agent Context](./docs/ai-agent-context.md)

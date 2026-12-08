@@ -7,7 +7,7 @@ const { getCommandSuggestion } = require('../utils/commandSuggestions');
 const { getCommandNames } = require('../utils/commandLoader');
 const { getPromptMemories } = require('../utils/memory');
 const { extractMedia, MAX_FILE_BYTES } = require('../utils/media');
-const { createUploadName, uploadPath, removeUpload } = require('../utils/uploads');
+const { createUploadName, uploadPath, storeUpload, removeUpload } = require('../utils/uploads');
 const { runForUser } = require('../utils/userQueue');
 const { logEvent } = require('../utils/logger');
 const { isAiEnabled } = require('../utils/settings');
@@ -25,6 +25,7 @@ module.exports = function (bot) {
     const file = await bot.getFile(media.fileId);
     const fileName = createUploadName(userId, path.extname(file.file_path));
     await downloadFile(file.file_path, uploadPath(fileName));
+    await storeUpload(fileName);
     logEvent({ event: 'file_download', userId, action: `telegram_${media.type}`, status: 'success' });
     return fileName;
   }

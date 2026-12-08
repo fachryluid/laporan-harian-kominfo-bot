@@ -9,6 +9,7 @@
     "migrate": "node db/migrate.js",
     "sync": "node db/sync.js",
     "alter": "node db/alter.js",
+    "storage:migrate": "node scripts/migrate-uploads-to-s3.js",
     "docker:compose": "docker compose up --build",
     "docker:compose:prod": "docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d",
     "lint": "eslint .",
@@ -19,6 +20,7 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1186.0",
     "@google/genai": "^1.10.0",
     "@tailwindcss/cli": "^4.1.11",
     "axios": "^1.10.0",

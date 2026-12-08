@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dokumentasi API - Laporan Harian Kominfo</title>
+  <meta name="description" content="Panduan integrasi data laporan harian untuk developer.">
+  <link rel="icon" type="image/png" href="/assets/kominfo.png">
+  <style>
+    :root { --bg: #f8fafc; --card: #fff; --text: #1e293b; --muted: #64748b; --line: #e2e8f0; --accent: #1d4ed8; --code: #0f172a; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    header { background: linear-gradient(135deg, #2563eb, #22d3ee); color: #fff; padding: 32px 16px; }
+    header div, .layout { max-width: 1080px; margin: 0 auto; }
+    header h1 { margin: 0 0 4px; font-size: 28px; }
+    header p { margin: 0; }
+    header a { color: #fff; }
+    .layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; padding: 24px 16px 64px; }
+    nav { position: sticky; top: 16px; align-self: start; font-size: 14px; }
+    nav a { display: block; padding: 4px 0; color: var(--muted); text-decoration: none; }
+    nav a:hover { color: var(--accent); }
+    nav a.active { color: var(--accent); font-weight: 700; }
+    /* Ruang agar bagian terakhir bisa digulir sampai atas dan tab-nya aktif. */
+    main { padding-bottom: 60vh; }
+    section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px 24px 16px; margin-bottom: 20px; }
+    h2 { font-size: 20px; }
+    h3 { font-size: 16px; margin-bottom: 4px; }
+    code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; background: #eef2f7; border-radius: 4px; padding: 1px 5px; }
+    pre { background: var(--code); color: #e2e8f0; border-radius: 8px; padding: 14px 16px; overflow-x: auto; font-size: 13px; line-height: 1.55; }
+    pre code { background: none; padding: 0; font-size: inherit; }
+    .table { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); }
+    .method { background: #15803d; color: #fff; border-radius: 4px; padding: 2px 8px; font-size: 13px; font-weight: 700; }
+    .note { border-left: 4px solid #f59e0b; background: #fffbeb; padding: 8px 14px; border-radius: 4px; }
+    @media (max-width: 760px) {
+      html { scroll-padding-top: 52px; }
+      .layout { display: block; padding-top: 0; }
+      nav { top: 0; z-index: 1; display: flex; gap: 16px; overflow-x: auto; white-space: nowrap; background: var(--bg); margin: 0 -16px 12px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+      section { padding: 4px 16px 12px; }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div>
+      <h1>API Data Laporan Harian</h1>
+      <p>Panduan integrasi untuk developer · <a href="/">Beranda</a></p>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav aria-label="Daftar isi">
+      <a href="#mulai">Memulai</a>
+      <a href="#autentikasi">Autentikasi</a>
+      <a href="#endpoint">Endpoint laporan</a>
+      <a href="#respons">Format respons</a>
+      <a href="#sinkronisasi">Sinkronisasi</a>
+      <a href="#contoh">Contoh kode</a>
+      <a href="#error">Kode error</a>
+      <a href="#keamanan">Keamanan data</a>
+    </nav>
+
+    <main>
+      <section id="mulai">
+        <h2>Memulai</h2>
+        <p>API ini menyediakan data pekerjaan harian pegawai dalam format JSON. Aksesnya <strong>hanya baca</strong>.</p>
+        <p>Alamat dasar: <code><%= baseUrl %>/api/v1</code></p>
+        <ol>
+          <li>Minta API key via Helpdesk Diskominfo Buol di <a href="https://wa.me/6287797950505" target="_blank" rel="noopener">+62 877-9795-0505</a>. Sebutkan nama sistem yang akan diintegrasikan.</li>
+          <li>Simpan key di server Anda. Key hanya ditampilkan satu kali saat dibuat.</li>
+          <li>Panggil API dari backend. Pemanggilan langsung dari browser tidak didukung (tanpa CORS).</li>
+        </ol>
+      </section>
+
+      <section id="autentikasi">
+        <h2>Autentikasi</h2>
+        <p>Kirim API key pada header setiap permintaan. Key tidak diterima lewat URL.</p>
+        <pre><code>Authorization: Bearer lhk_xxxxxxxxxxxxxxxx</code></pre>
+        <p>Key yang salah, dicabut, atau kedaluwarsa menghasilkan status <code>401</code>.</p>
+      </section>
+
+      <section id="endpoint">
+        <h2>Endpoint laporan</h2>
+        <p><span class="method">GET</span> <code>/api/v1/laporan</code></p>
+        <p>Mengembalikan daftar laporan, diurutkan dari <code>id</code> terkecil (urutan masuk ke sistem). Semua parameter opsional dan bisa digabung.</p>
+        <div class="table">
+          <table>
+            <thead><tr><th>Parameter</th><th>Contoh</th><th>Keterangan</th></tr></thead>
+            <tbody>
+              <tr><td><code>dari</code></td><td><code>2026-12-01</code></td><td>Tanggal laporan paling awal (WITA, inklusif).</td></tr>
+              <tr><td><code>sampai</code></td><td><code>2026-12-31</code></td><td>Tanggal laporan paling akhir (WITA, inklusif).</td></tr>
+              <tr><td><code>nip</code></td><td><code>199001012020121001</code></td><td>Satu pegawai. Harus sama persis dengan NIP di profilnya.</td></tr>
+              <tr><td><code>diperbarui_sejak</code></td><td><code>2026-12-08T00:00:00Z</code></td><td>Laporan yang disimpan atau diubah sejak waktu ini (ISO 8601). Jika memakai offset, tulis <code>+</code> sebagai <code>%2B</code>.</td></tr>
+              <tr><td><code>page</code></td><td><code>1</code></td><td>Nomor halaman. Default 1.</td></tr>
+              <tr><td><code>limit</code></td><td><code>100</code></td><td>Data per halaman. Default 100, maksimal 500.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Contoh:</p>
+        <pre><code>curl "<%= baseUrl %>/api/v1/laporan?dari=2026-12-01&amp;sampai=2026-12-31&amp;limit=100" \
+  -H "Authorization: Bearer $LAPORAN_API_KEY"</code></pre>
+      </section>
+
+      <section id="respons">
+        <h2>Format respons</h2>
+        <pre><code>{
+  "data": [
+    {
+      "id": 152,
+      "waktu": "2026-12-07T01:15:00.000Z",
+      "diperbarui": "2026-12-07T01:16:10.000Z",
+      "deskripsi": "Melaksanakan perbaikan jaringan internet di ruang rapat.",
+      "deskripsi_asli": "perbaiki internet ruang rapat",
+      "deskripsi_ai": "Melaksanakan perbaikan jaringan internet di ruang rapat.",
+      "lampiran": {
+        "jenis": "photo",
+        "url": "<%= baseUrl %>/uploads/contoh.jpg"
+      },
+      "pegawai": {
+        "id": "123456789",
+        "nama": "Nama Pegawai",
+        "nip": "199001012020121001",
+        "jabatan": "Pranata Komputer",
+        "unit_kerja": "Bidang Aptika"
+      }
+    }
+  ],
+  "meta": { "page": 1, "limit": 100, "total": 1 }
+}</code></pre>
+        <div class="table">
+          <table>
+            <thead><tr><th>Field</th><th>Tipe</th><th>Keterangan</th></tr></thead>
+            <tbody>
+              <tr><td><code>id</code></td><td>number</td><td>ID unik laporan. Gunakan sebagai kunci di sistem Anda.</td></tr>
+              <tr><td><code>waktu</code></td><td>string</td><td>Waktu laporan, UTC. WITA = UTC+8.</td></tr>
+              <tr><td><code>diperbarui</code></td><td>string</td><td>Waktu terakhir disimpan atau diubah, UTC.</td></tr>
+              <tr><td><code>deskripsi</code></td><td>string</td><td>Uraian final. Pakai field ini untuk ditampilkan.</td></tr>
+              <tr><td><code>deskripsi_asli</code></td><td>string</td><td>Teks yang ditulis pegawai.</td></tr>
+              <tr><td><code>deskripsi_ai</code></td><td>string | null</td><td>Hasil perbaikan AI. <code>null</code> jika tidak dipakai.</td></tr>
+              <tr><td><code>lampiran</code></td><td>object | null</td><td><code>jenis</code> bernilai <code>photo</code> atau <code>video</code>, beserta <code>url</code> file.</td></tr>
+              <tr><td><code>pegawai.id</code></td><td>string</td><td>ID pegawai di sistem ini (ID Telegram).</td></tr>
+              <tr><td><code>pegawai.nama</code>, <code>nip</code>, <code>jabatan</code>, <code>unit_kerja</code></td><td>string | null</td><td>Mengikuti profil saat data diambil, bukan saat laporan dibuat. Diisi sendiri oleh pegawai.</td></tr>
+              <tr><td><code>meta.total</code></td><td>number</td><td>Jumlah seluruh data yang cocok dengan filter.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="sinkronisasi">
+        <h2>Sinkronisasi</h2>
+        <h3>Mengambil semua halaman</h3>
+        <p>Naikkan <code>page</code> sampai <code>page × limit</code> mencapai <code>meta.total</code>.</p>
+        <h3>Sinkronisasi berkala</h3>
+        <ol>
+          <li>Catat waktu saat penarikan <strong>dimulai</strong>.</li>
+          <li>Pada penarikan berikutnya, kirim waktu itu sebagai <code>diperbarui_sejak</code>. Beri jeda mundur beberapa menit agar tidak ada yang terlewat.</li>
+          <li>Simpan dengan cara <em>upsert</em> berdasarkan <code>id</code>, karena data yang sama bisa terkirim lagi.</li>
+        </ol>
+        <p class="note">Laporan yang dihapus pegawai hilang permanen dan <strong>tidak</strong> muncul di <code>diperbarui_sejak</code>. Perubahan profil pegawai juga tidak. Tarik ulang seluruh periode secara berkala, lalu hapus data lokal yang sudah tidak ada. Penghapusan saat penarikan berlangsung dapat menggeser halaman, jadi jangan menghapus data lokal hanya berdasarkan satu kali tarik.</p>
+      </section>
+
+      <section id="contoh">
+        <h2>Contoh kode</h2>
+        <h3>JavaScript (Node.js 18+)</h3>
+        <pre><code>async function ambilLaporan(filter = {}) {
+  const hasil = [];
+
+  for (let page = 1; ; page += 1) {
+    const query = new URLSearchParams({ ...filter, page, limit: 500 });
+    const res = await fetch(`<%= baseUrl %>/api/v1/laporan?${query}`, {
+      headers: { Authorization: `Bearer ${process.env.LAPORAN_API_KEY}` },
+    });
+    if (!res.ok) throw new Error(`Gagal mengambil laporan: ${res.status}`);
+
+    const { data, meta } = await res.json();
+    hasil.push(...data);
+    if (page * meta.limit >= meta.total) return hasil;
+  }
+}</code></pre>
+        <h3>PHP</h3>
+        <pre><code>function ambilLaporan(array $filter = []): array
+{
+    $hasil = [];
+    $page = 1;
+
+    do {
+        $query = http_build_query($filter + ['page' => $page, 'limit' => 500]);
+        $ch = curl_init("<%= baseUrl %>/api/v1/laporan?$query");
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 30,
+            CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . getenv('LAPORAN_API_KEY')],
+        ]);
+        $body = curl_exec($ch);
+        $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        curl_close($ch);
+
+        if ($status !== 200) {
+            throw new RuntimeException("Gagal mengambil laporan: $status");
+        }
+
+        $json = json_decode($body, true);
+        $hasil = array_merge($hasil, $json['data']);
+    } while ($page++ * $json['meta']['limit'] < $json['meta']['total']);
+
+    return $hasil;
+}</code></pre>
+      </section>
+
+      <section id="error">
+        <h2>Kode error</h2>
+        <p>Respons gagal berbentuk <code>{ "error": "pesan" }</code>.</p>
+        <div class="table">
+          <table>
+            <thead><tr><th>Status</th><th>Arti</th><th>Tindakan</th></tr></thead>
+            <tbody>
+              <tr><td><code>200</code></td><td>Berhasil. <code>data</code> bisa kosong.</td><td>-</td></tr>
+              <tr><td><code>400</code></td><td>Parameter tidak valid.</td><td>Baca pesan error, perbaiki parameter.</td></tr>
+              <tr><td><code>401</code></td><td>API key tidak valid.</td><td>Periksa header; minta key baru ke helpdesk bila perlu.</td></tr>
+              <tr><td><code>404</code></td><td>Endpoint tidak ada.</td><td>Periksa alamat.</td></tr>
+              <tr><td><code>500</code></td><td>Kesalahan server.</td><td>Coba lagi dengan jeda; hubungi helpdesk bila berlanjut.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="keamanan">
+        <h2>Keamanan data</h2>
+        <p>Respons memuat data pribadi pegawai. Sebagai pemegang key, Anda wajib:</p>
+        <ul>
+          <li>menyimpan API key hanya di server, tidak di frontend, aplikasi mobile, atau repository;</li>
+          <li>selalu memakai HTTPS;</li>
+          <li>membatasi siapa yang bisa melihat data di sistem Anda;</li>
+          <li>memperlakukan <code>lampiran.url</code> sebagai rahasia, karena file bisa dibuka tanpa API key;</li>
+          <li>segera melapor ke Helpdesk Diskominfo Buol (<a href="https://wa.me/6287797950505" target="_blank" rel="noopener">+62 877-9795-0505</a>) jika key diduga bocor agar dicabut.</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      const nav = document.querySelector('nav');
+      const links = [...nav.querySelectorAll('a')];
+      const sections = links.map((link) => document.querySelector(link.getAttribute('href')));
+      let current = null;
+
+      function update() {
+        // Bagian aktif = bagian terakhir yang judulnya sudah melewati area atas layar.
+        let index = 0;
+        sections.forEach((section, i) => {
+          if (section.getBoundingClientRect().top <= 100) index = i;
+        });
+        if (index === current) return;
+        current = index;
+
+        links.forEach((link, i) => {
+          link.classList.toggle('active', i === index);
+          if (i === index) link.setAttribute('aria-current', 'location');
+          else link.removeAttribute('aria-current');
+        });
+        // Di ponsel daftar isi digulir menyamping; jaga tab aktif tetap terlihat.
+        nav.scrollLeft = links[index].offsetLeft - 16;
+      }
+
+      addEventListener('scroll', update, { passive: true });
+      addEventListener('resize', update);
+      update();
+    })();
+  </script>
+</body>
+
+</html>

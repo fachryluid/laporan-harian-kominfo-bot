@@ -1,0 +1,237 @@
+openapi: 3.0.3
+info:
+  title: API Kelola API Key - Laporan Harian Kominfo
+  version: 1.0.0
+  description: |
+    API untuk membuat, melihat, dan mencabut API key yang dipakai sistem lain membaca data laporan harian.
+
+    **Khusus pemanggilan server-ke-server** dari backend website admin (`diskominfo.buolkab.go.id`).
+    API tidak mengaktifkan CORS. `ADMIN_API_TOKEN` tidak boleh sampai ke browser atau repository.
+
+    - Autentikasi: header `Authorization: Bearer <ADMIN_API_TOKEN>`.
+    - API admin nonaktif (`503`) bila `ADMIN_API_TOKEN` kosong atau kurang dari 32 karakter.
+    - Jika `ADMIN_API_ALLOWED_IPS` diisi, pemanggil dari IP lain ditolak dengan `401`.
+servers:
+  - url: https://laporan-harian-kominfo-bot.buolkab.go.id/api/admin
+    description: Production
+  - url: http://localhost:3000/api/admin
+    description: Lokal
+security:
+  - adminToken: []
+
+paths:
+  /keys:
+    get:
+      operationId: listApiKeys
+      summary: Daftar API key
+      description: Semua key, termasuk yang sudah dicabut atau kedaluwarsa, terbaru lebih dulu. Nilai asli key tidak pernah ikut.
+      responses:
+        '200':
+          description: Daftar key
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ApiKey'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/Disabled'
+    post:
+      operationId: createApiKey
+      summary: Buat API key
+      description: |
+        Nilai asli key (`data.key`) **hanya muncul di respons ini**. Database hanya menyimpan hash-nya,
+        sehingga key yang hilang harus dicabut dan dibuat ulang.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  description: Nama sistem pemakai key.
+                expires_at:
+                  type: string
+                  format: date-time
+                  nullable: true
+                  description: Masa berlaku, harus di masa depan. Kosongkan agar berlaku sampai dicabut.
+            examples:
+              tanpaKedaluwarsa:
+                summary: Tanpa masa berlaku
+                value:
+                  name: SIMPEG
+              denganKedaluwarsa:
+                summary: Dengan masa berlaku
+                value:
+                  name: SIMPEG
+                  expires_at: '2027-12-31T23:59:59+08:00'
+      responses:
+        '201':
+          description: Key dibuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/NewApiKey'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '413':
+          description: Body lebih dari 10 KB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/Disabled'
+
+  /keys/{id}:
+    delete:
+      operationId: revokeApiKey
+      summary: Cabut API key
+      description: |
+        Key langsung tidak berlaku. Datanya tetap tersimpan sebagai riwayat dan tidak bisa diaktifkan kembali.
+        Mencabut key yang sudah dicabut tetap menghasilkan `200` tanpa mengubah `revoked_at`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Key dicabut
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ApiKey'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Key tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: API key tidak ditemukan.
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/Disabled'
+
+components:
+  securitySchemes:
+    adminToken:
+      type: http
+      scheme: bearer
+      description: Nilai ADMIN_API_TOKEN dari .env aplikasi bot. Berbeda dengan API key `lhk_...`.
+
+  schemas:
+    ApiKey:
+      type: object
+      required: [id, name, prefix, created_at, expires_at, revoked_at, last_used_at]
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: SIMPEG
+        prefix:
+          type: string
+          description: 12 karakter awal key, untuk mengenali key.
+          example: lhk_AbCdEfGh
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        revoked_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Terisi jika key sudah dicabut.
+        last_used_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Terakhir kali key dipakai.
+
+    NewApiKey:
+      allOf:
+        - $ref: '#/components/schemas/ApiKey'
+        - type: object
+          required: [key]
+          properties:
+            key:
+              type: string
+              description: Nilai asli API key. Hanya tampil sekali.
+              example: lhk_contoh-bukan-key-asli
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+  responses:
+    BadRequest:
+      description: Input tidak valid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: '"name" wajib diisi, maksimal 100 karakter.'
+    Unauthorized:
+      description: Token salah atau tidak dikirim, atau IP tidak diizinkan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Tidak diizinkan.
+    ServerError:
+      description: Kesalahan server
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Terjadi kesalahan server.
+    Disabled:
+      description: API admin belum diaktifkan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: API admin belum diaktifkan.

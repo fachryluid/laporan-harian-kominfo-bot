@@ -21,6 +21,8 @@ Tambahan:
 - Variabel CI `SSH_KNOWN_HOSTS` (output `ssh-keyscan`) untuk verifikasi host saat deploy
 - `STORAGE_URL` (default `http://localhost:3000/uploads`)
 - `PORT` (default `3000`)
+- `STORAGE_DRIVER` (`local` atau `s3`) dan `S3_*`, lihat bagian migrasi S3
+- `ADMIN_API_TOKEN`, `ADMIN_API_ALLOWED_IPS`, `TRUST_PROXY`, lihat [API Integrasi](./api.md)
 - `NODE_ENV` (`development` atau `production`)
 
 ## Menjalankan Lokal
@@ -120,3 +122,20 @@ Catatan:
 - AI fallback terus:
 - cek `GEMINI_API_KEY`.
 - jika kosong atau invalid, sistem otomatis pakai API lokal.
+
+## Migrasi Lampiran ke S3
+Database hanya menyimpan nama file, jadi tidak ada perubahan data. Tautan `STORAGE_URL` (termasuk di Excel lama) tetap berlaku karena `web` meneruskan file dari bucket.
+
+1. Buat bucket **privat** dan kredensial yang hanya boleh `GetObject`, `PutObject`, `DeleteObject` pada bucket tersebut (tambahkan `ListBucket` agar file yang tidak ada terbaca 404, bukan 403).
+2. Isi `STORAGE_DRIVER=s3` dan variabel `S3_*` di `.env`.
+3. Bangun image, lalu cek dan salin file lama sebelum layanan diganti:
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml build
+docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm bot npm run storage:migrate -- --dry-run
+docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm bot npm run storage:migrate
+```
+4. Deploy (`up -d`), lalu jalankan `storage:migrate` sekali lagi untuk file yang masuk selama proses.
+5. Uji: kirim laporan berfoto, buka tautannya, lalu hapus.
+6. Setelah yakin dan sudah dibackup, folder `uploads/` lama boleh dikosongkan.
+
+Kembali ke `local` hanya aman selama belum ada file baru yang tersimpan di S3 saja.

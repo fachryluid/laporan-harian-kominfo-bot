@@ -6,7 +6,7 @@ const { runMigrations } = require('./db/migrate');
 const { registerCommands, getCommandNames } = require('./utils/commandLoader');
 const { logEvent } = require('./utils/logger');
 const { guardCommands } = require('./utils/guardCommands');
-const { UPLOADS_DIR } = require('./utils/uploads');
+const { UPLOADS_DIR, getS3Store } = require('./utils/uploads');
 
 const bot = new TelegramBot(process.env.TELEGRAM_BOT_TOKEN, {
   polling: {
@@ -55,6 +55,7 @@ function normalizeCommand(rawCommand) {
     await setupSchema();
 
     fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+    getS3Store(); // konfigurasi penyimpanan yang salah ketahuan saat startup
 
     guardCommands(bot);
     registerCommands(bot);

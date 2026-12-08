@@ -223,7 +223,7 @@ Observability dilakukan melalui log JSON ringan (`utils/logger.js`) pada event p
 Setiap log dapat memuat `event`, `user_id`, `action`, `status`, `duration_ms`, dan `error`.
 
 ## 10. Batasan Arsitektur Saat Ini
-1. Storage file masih lokal (`/uploads`), belum object storage terdistribusi.
+1. Storage file default lokal (`/uploads`); S3 tersedia lewat `STORAGE_DRIVER=s3` (lihat `operations.md`).
 2. Bot menggunakan mode polling, belum webhook.
 3. Belum ada queue asynchronous untuk proses AI/ekspor skala besar.
 4. Belum ada dashboard observability terpusat (masih berbasis stdout JSON log).
