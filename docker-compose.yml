@@ -5,6 +5,9 @@ services:
       dockerfile: Dockerfile
       target: builder
     env_file: .env
+    # Database ada di jaringan internal Compose.
+    environment:
+      - DB_ALLOW_PUBLIC_KEY_RETRIEVAL=${DB_ALLOW_PUBLIC_KEY_RETRIEVAL:-true}
     working_dir: /app
     depends_on:
       db:
@@ -21,7 +24,7 @@ services:
     volumes:
       - db_data:/var/lib/mysql
     healthcheck:
-      test: [ "CMD-SHELL", "mysqladmin ping -h localhost -p\"$$MYSQL_ROOT_PASSWORD\"" ]
+      test: [ "CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -p\"$$MYSQL_ROOT_PASSWORD\"" ]
       interval: 5s
       retries: 10
 

@@ -12,6 +12,10 @@ module.exports = {
     name: process.env.DB_NAME,
     host: process.env.DB_HOST,
     dialect: 'mysql',
+    dialectOptions: {
+      // Diperlukan MySQL 8 (caching_sha2_password) tanpa TLS. Aktifkan hanya di jaringan tertutup.
+      allowPublicKeyRetrieval: process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true',
+    },
   },
   secret: process.env.TOKEN,
   storageUrl: process.env.STORAGE_URL || 'http://localhost:3000/uploads',

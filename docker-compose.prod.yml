@@ -14,6 +14,7 @@ services:
         condition: service_healthy
     environment:
       - TZ=Asia/Makassar
+      - DB_ALLOW_PUBLIC_KEY_RETRIEVAL=${DB_ALLOW_PUBLIC_KEY_RETRIEVAL:-true}
     restart: unless-stopped
 
   bot:
@@ -29,4 +30,5 @@ services:
         condition: service_healthy
     environment:
       - TZ=Asia/Makassar
+      - DB_ALLOW_PUBLIC_KEY_RETRIEVAL=${DB_ALLOW_PUBLIC_KEY_RETRIEVAL:-true}
     restart: unless-stopped
