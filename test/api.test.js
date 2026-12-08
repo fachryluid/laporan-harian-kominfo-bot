@@ -13,6 +13,7 @@ function fakeDb() {
   return {
     keys,
     Sequelize: { Op },
+    AdminLog: { create: async () => {} },
     ApiKey: {
       async create(data) {
         const record = wrap({ id: keys.length + 1, createdAt: new Date(), revoked_at: null, ...data });

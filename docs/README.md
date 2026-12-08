@@ -13,7 +13,7 @@ Dokumen ini menjadi peta cepat untuk engineer baru maupun AI agent berikutnya.
   Cara kerja API integrasi dan aturan keamanannya.
 
 - [openapi-admin.yaml](./openapi-admin.yaml)  
-  Spesifikasi OpenAPI untuk API kelola API key.
+  Spesifikasi OpenAPI untuk API admin.
 
 - [operations.md](./operations.md)  
   Setup lokal, command operasional, migration, Docker, dan CI deploy.

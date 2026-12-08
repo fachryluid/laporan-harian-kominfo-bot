@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.3.0] - 2026-12-08
+### Added
+- Integration API `GET /api/v1/laporan` with API keys, plus a developer page at `/dokumentasi`.
+- Admin API under `/api/admin`: API keys, recap and not-yet-reporting views, employee data, per-employee reports and Excel, profile correction, employee status, standard work unit list, and admin activity log (OpenAPI spec in `docs/openapi-admin.yaml`).
+- Employee approval (`REQUIRE_APPROVAL`, off by default) and deactivation, enforced by the bot.
+- Optional S3 storage (`STORAGE_DRIVER=s3`) with an upload migration script.
+- Bot: video attachments, editing the last report, personal writing style and work-context memory, and a setting to turn AI off.
+- Release and deployment guide in the README.
+
+### Changed
+- `/monitoring` is limited to the Telegram IDs in `MONITORING_USER_IDS`.
+- The bot only serves private chats.
+- `/ubahunit` accepts only listed units once the admin has created the list.
+
+### Fixed
+- MySQL 8 login failure inside Docker (public key retrieval) and the premature database health check.
+
+### Upgrade notes
+- Back up the database first: new migrations run when the bot starts.
+- Review the new variables in `.env.example`.
+
 ## [1.2.1] - 2024-07-22
 ### Changed
 - Replaced the static bot illustration on the landing page with a dynamic video demonstration playing inside a smartphone frame for a more engaging and informative user experience.

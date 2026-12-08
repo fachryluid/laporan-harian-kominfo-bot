@@ -22,6 +22,7 @@ Tambahan:
 - `STORAGE_URL` (default `http://localhost:3000/uploads`)
 - `PORT` (default `3000`)
 - `STORAGE_DRIVER` (`local` atau `s3`) dan `S3_*`, lihat bagian migrasi S3
+- `REQUIRE_APPROVAL` (`true` = pengguna baru harus disetujui admin)
 - `ADMIN_API_TOKEN`, `ADMIN_API_ALLOWED_IPS`, `TRUST_PROXY`, lihat [API Integrasi](./api.md)
 - `NODE_ENV` (`development` atau `production`)
 
@@ -73,42 +74,8 @@ File override development:
 - `git pull`
 - `docker compose up --build -d`
 
-## Runbook Deploy Manual (VPS)
-Gunakan langkah ini jika deploy dilakukan manual (tanpa CD).
-
-```bash
-cd laporan-harian-kominfo-bot
-
-# 0) pastikan working tree bersih
-git status
-
-# 1) update source
-git fetch --all --tags --prune
-git checkout $DEPLOY_REF
-git pull --ff-only origin $DEPLOY_REF
-
-# 2) backup DB (disarankan sebelum perubahan schema)
-mkdir -p backups
-docker exec laporan_mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --databases laporan_harian_kominfo_bot' > backups/db_$(date +%F_%H%M%S).sql
-
-# 3) validasi compose gabungan
-docker compose -f docker-compose.yml -f docker-compose.prod.yml config > /dev/null
-
-# 4) deploy
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d --remove-orphans
-
-# 5) verifikasi cepat
-docker compose -f docker-compose.yml -f docker-compose.prod.yml ps
-docker compose -f docker-compose.yml -f docker-compose.prod.yml logs --tail=200 bot web
-
-# 6) cleanup image lama
-docker image prune -f
-```
-
-Catatan:
-- Jika `$DEPLOY_REF` adalah tag, langkah `git pull` dapat dilewati.
-- `bot` akan menjalankan migration saat startup.
-- Pastikan file `.env` production sudah terisi benar sebelum `up`.
+## Rilis & Deploy
+Langkah rilis versi, backup, deploy, verifikasi, dan rollback ada di [README](../README.md#rilis-versi--deploy).
 
 ## Troubleshooting Cepat
 - Bot tidak start karena DB belum siap:

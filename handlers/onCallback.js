@@ -9,6 +9,7 @@ const { getPromptMemories, listMemories, renderMemories } = require('../utils/me
 const { mediaTypeFromName } = require('../utils/media');
 const { removeUpload } = require('../utils/uploads');
 const { runForUser } = require('../utils/userQueue');
+const { accessDenial } = require('../utils/access');
 const { logEvent } = require('../utils/logger');
 
 const ERROR_TEXT = {
@@ -144,6 +145,13 @@ module.exports = function (bot) {
         return;
       }
 
+      // Membatalkan draf tetap boleh; menyimpan dan memakai AI tidak.
+      const denial = action === 'batal' ? null : accessDenial(await db.UserProfile.findByPk(userId));
+      if (denial) {
+        await answerCallback(query, denial, true);
+        return;
+      }
+
       if (action === 'ulang') await retry(query, userId, draft);
       else if (action === 'batal') await cancel(query, draft);
       else await save(query, userId, draftId, action === 'simpan');
@@ -185,6 +193,12 @@ module.exports = function (bot) {
       if (action === 'ask') {
         await sendDeleteConfirmation(bot, chatId, laporan);
         await answerCallback(query);
+        return;
+      }
+
+      const denial = accessDenial(await db.UserProfile.findByPk(userId));
+      if (denial) {
+        await answerCallback(query, denial, true);
         return;
       }
 

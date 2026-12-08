@@ -21,5 +21,7 @@ db.UserProfile = require("./user_profile.model.js")(sequelize, Sequelize)
 db.PendingReport = require("./pending_report.model.js")(sequelize, Sequelize)
 db.UserMemory = require("./user_memory.model.js")(sequelize, Sequelize)
 db.ApiKey = require("./api_key.model.js")(sequelize, Sequelize)
+db.Unit = require("./unit.model.js")(sequelize, Sequelize)
+db.AdminLog = require("./admin_log.model.js")(sequelize, Sequelize)
 
 module.exports = db

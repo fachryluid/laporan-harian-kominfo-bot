@@ -1,15 +1,17 @@
 openapi: 3.0.3
 info:
-  title: API Kelola API Key - Laporan Harian Kominfo
-  version: 1.0.0
+  title: API Admin - Laporan Harian Kominfo
+  version: 1.1.0
   description: |
-    API untuk membuat, melihat, dan mencabut API key yang dipakai sistem lain membaca data laporan harian.
+    API untuk website admin: kelola API key, pantauan pelaporan, data pegawai, unit kerja, dan log admin.
 
     **Khusus pemanggilan server-ke-server** dari backend website admin (`diskominfo.buolkab.go.id`).
     API tidak mengaktifkan CORS. `ADMIN_API_TOKEN` tidak boleh sampai ke browser atau repository.
 
     - Autentikasi: header `Authorization: Bearer <ADMIN_API_TOKEN>`.
     - API admin nonaktif (`503`) bila `ADMIN_API_TOKEN` kosong atau kurang dari 32 karakter.
+    - Kirim header `X-Admin-User` berisi nama/akun admin yang sedang login pada setiap perubahan; nilainya masuk ke log.
+    - Semua endpoint dapat menghasilkan `401`, `500`, dan `503`.
     - Jika `ADMIN_API_ALLOWED_IPS` diisi, pemanggil dari IP lain ditolak dengan `401`.
 servers:
   - url: https://laporan-harian-kominfo-bot.buolkab.go.id/api/admin
@@ -18,11 +20,18 @@ servers:
     description: Lokal
 security:
   - adminToken: []
+tags:
+  - name: API Key
+  - name: Pantauan
+  - name: Pegawai
+  - name: Unit Kerja
+  - name: Log
 
 paths:
   /keys:
     get:
       operationId: listApiKeys
+      tags: [API Key]
       summary: Daftar API key
       description: Semua key, termasuk yang sudah dicabut atau kedaluwarsa, terbaru lebih dulu. Nilai asli key tidak pernah ikut.
       responses:
@@ -46,6 +55,7 @@ paths:
           $ref: '#/components/responses/Disabled'
     post:
       operationId: createApiKey
+      tags: [API Key]
       summary: Buat API key
       description: |
         Nilai asli key (`data.key`) **hanya muncul di respons ini**. Database hanya menyimpan hash-nya,
@@ -107,6 +117,7 @@ paths:
   /keys/{id}:
     delete:
       operationId: revokeApiKey
+      tags: [API Key]
       summary: Cabut API key
       description: |
         Key langsung tidak berlaku. Datanya tetap tersimpan sebagai riwayat dan tidak bisa diaktifkan kembali.
@@ -139,6 +150,386 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 error: API key tidak ditemukan.
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/Disabled'
+
+  /rekap:
+    get:
+      tags: [Pantauan]
+      operationId: getRecap
+      summary: Ringkasan dashboard
+      description: "Default: awal bulan ini sampai hari ini. Rentang maksimal 366 hari."
+      parameters:
+        - { name: dari, in: query, description: 'Tanggal awal (WITA). Default awal bulan ini', schema: { type: string, format: date } }
+        - { name: sampai, in: query, description: 'Tanggal akhir (WITA), default hari ini', schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Rekap' }, meta: { $ref: '#/components/schemas/Periode' } } }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/Disabled'
+
+  /belum-melapor:
+    get:
+      tags: [Pantauan]
+      operationId: listNotReporting
+      summary: Pegawai yang belum melapor
+      description: "Pegawai aktif (sudah mengisi nama) tanpa satu pun laporan pada rentang. Default hari ini. Hari libur tidak dikecualikan."
+      parameters:
+        - { name: dari, in: query, description: 'Tanggal awal (WITA). Default hari ini', schema: { type: string, format: date } }
+        - { name: sampai, in: query, description: 'Tanggal akhir (WITA), default hari ini', schema: { type: string, format: date } }
+        - { name: unit, in: query, description: 'Nama unit kerja persis', schema: { type: string } }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Pegawai' } }, meta: { allOf: [{ $ref: '#/components/schemas/Periode' }, { type: object, properties: { total: { type: integer }, total_pegawai: { type: integer } } }] } } }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/Disabled'
+
+  /pegawai:
+    get:
+      tags: [Pegawai]
+      operationId: listEmployees
+      summary: Daftar pegawai
+      parameters:
+        - { name: q, in: query, description: 'Cari nama atau NIP', schema: { type: string } }
+        - { name: unit, in: query, description: 'Nama unit kerja persis', schema: { type: string } }
+        - { name: status, in: query, description: 'Saring status', schema: { type: string, enum: [aktif, menunggu, nonaktif] } }
+        - { name: page, in: query, description: 'Halaman, default 1', schema: { type: integer, minimum: 1 } }
+        - { name: limit, in: query, description: 'Per halaman, default 100', schema: { type: integer, minimum: 1, maximum: 500 } }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Pegawai' } }, meta: { $ref: '#/components/schemas/Halaman' } } }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/Disabled'
+
+  /pegawai/{id}:
+    get:
+      tags: [Pegawai]
+      operationId: getEmployee
+      summary: Detail pegawai
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: ID pegawai (ID Telegram) }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Pegawai' } } }
+        '404':
+          description: Data tidak ditemukan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/Disabled'
+    patch:
+      tags: [Pegawai]
+      operationId: updateEmployee
+      summary: Koreksi profil
+      description: "Isi minimal satu field. Jika daftar unit kerja tidak kosong, unit_kerja harus ada di daftar."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: ID pegawai (ID Telegram) }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, minProperties: 1, additionalProperties: false, properties: { nama: { type: string, maxLength: 150 }, nip: { type: string, description: 18 digit }, jabatan: { type: string, maxLength: 150 }, unit_kerja: { type: string, maxLength: 200 } } }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Pegawai' } } }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          description: Data tidak ditemukan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/Disabled'
+
+  /pegawai/{id}/status:
+    put:
+      tags: [Pegawai]
+      operationId: setEmployeeStatus
+      summary: Setujui atau nonaktifkan
+      description: "Status menunggu dan nonaktif tidak bisa membuat, mengubah, atau menghapus laporan. Pegawai tidak diberi notifikasi otomatis."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: ID pegawai (ID Telegram) }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [status], properties: { status: { type: string, enum: [aktif, menunggu, nonaktif] } } }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Pegawai' } } }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          description: Data tidak ditemukan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/Disabled'
+
+  /pegawai/{id}/laporan:
+    get:
+      tags: [Pegawai]
+      operationId: listEmployeeReports
+      summary: Laporan seorang pegawai
+      description: "Terbaru lebih dulu."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: ID pegawai (ID Telegram) }
+        - { name: dari, in: query, description: 'Tanggal awal', schema: { type: string, format: date } }
+        - { name: sampai, in: query, description: 'Tanggal akhir', schema: { type: string, format: date } }
+        - { name: page, in: query, description: 'Halaman, default 1', schema: { type: integer, minimum: 1 } }
+        - { name: limit, in: query, description: 'Per halaman, default 100', schema: { type: integer, minimum: 1, maximum: 500 } }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Laporan' } }, meta: { $ref: '#/components/schemas/Halaman' } } }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          description: Data tidak ditemukan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/Disabled'
+
+  /pegawai/{id}/excel:
+    get:
+      tags: [Pegawai]
+      operationId: downloadEmployeeExcel
+      summary: Unduh Excel bulanan
+      description: "Format sama dengan /unduh di bot. 404 jika tidak ada laporan."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: ID pegawai (ID Telegram) }
+        - { name: bulan, in: query, description: 'YYYY-MM, default bulan ini', schema: { type: string } }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          description: Data tidak ditemukan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/Disabled'
+
+  /units:
+    get:
+      tags: [Unit Kerja]
+      operationId: listUnits
+      summary: Daftar unit kerja
+      description: "di_luar_daftar berisi tulisan unit kerja pada profil yang belum cocok dengan daftar."
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Unit' } }, di_luar_daftar: { type: array, items: { type: object, properties: { nama: { type: string }, jumlah_pegawai: { type: integer } } } } } }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/Disabled'
+    post:
+      tags: [Unit Kerja]
+      operationId: createUnit
+      summary: Tambah unit kerja
+      description: "Begitu daftar berisi, /ubahunit di bot hanya menerima nama dari daftar."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [nama], properties: { nama: { type: string, maxLength: 200 } } }
+      responses:
+        '201':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Unit' } } }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/Disabled'
+
+  /units/{id}:
+    put:
+      tags: [Unit Kerja]
+      operationId: renameUnit
+      summary: Ganti nama unit
+      description: "Profil pegawai dengan nama lama ikut diperbarui."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [nama], properties: { nama: { type: string, maxLength: 200 } } }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Unit' }, pegawai_diperbarui: { type: integer } } }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          description: Data tidak ditemukan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/Disabled'
+    delete:
+      tags: [Unit Kerja]
+      operationId: deleteUnit
+      summary: Hapus dari daftar
+      description: "Profil pegawai tidak diubah."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Unit' } } }
+        '404':
+          description: Data tidak ditemukan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/Disabled'
+
+  /units/{id}/gabungkan:
+    post:
+      tags: [Unit Kerja]
+      operationId: mergeUnit
+      summary: Rapikan tulisan bebas ke unit ini
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [dari], properties: { dari: { type: string, description: Tulisan lama pada profil } } }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Unit' }, pegawai_diperbarui: { type: integer } } }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          description: Data tidak ditemukan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/Disabled'
+
+  /logs:
+    get:
+      tags: [Log]
+      operationId: listAdminLogs
+      summary: Catatan aktivitas admin
+      parameters:
+        - { name: page, in: query, description: 'Halaman, default 1', schema: { type: integer, minimum: 1 } }
+        - { name: limit, in: query, description: 'Per halaman, default 100', schema: { type: integer, minimum: 1, maximum: 500 } }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Log' } }, meta: { $ref: '#/components/schemas/Halaman' } } }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/ServerError'
         '503':
@@ -194,6 +585,89 @@ components:
               type: string
               description: Nilai asli API key. Hanya tampil sekali.
               example: lhk_contoh-bukan-key-asli
+
+    Pegawai:
+      type: object
+      properties:
+        id: { type: string }
+        nama: { type: string, nullable: true }
+        nip: { type: string, nullable: true }
+        jabatan: { type: string, nullable: true }
+        unit_kerja: { type: string, nullable: true }
+        status: { type: string, enum: [aktif, menunggu, nonaktif] }
+        profil_lengkap: { type: boolean }
+        jumlah_laporan: { type: integer }
+        terakhir_melapor: { type: string, format: date-time, nullable: true }
+
+    Laporan:
+      type: object
+      properties:
+        id: { type: integer }
+        waktu: { type: string, format: date-time }
+        diperbarui: { type: string, format: date-time }
+        deskripsi: { type: string }
+        deskripsi_asli: { type: string }
+        deskripsi_ai: { type: string, nullable: true }
+        lampiran:
+          type: object
+          nullable: true
+          properties:
+            jenis: { type: string, enum: [photo, video] }
+            url: { type: string }
+        pegawai:
+          type: object
+          properties:
+            id: { type: string }
+            nama: { type: string, nullable: true }
+            nip: { type: string, nullable: true }
+            jabatan: { type: string, nullable: true }
+            unit_kerja: { type: string, nullable: true }
+
+    Rekap:
+      type: object
+      properties:
+        total_laporan: { type: integer }
+        pegawai_terdaftar: { type: integer }
+        pegawai_menunggu: { type: integer }
+        pegawai_melapor: { type: integer }
+        laporan_dengan_ai: { type: integer }
+        laporan_dengan_lampiran: { type: integer }
+        harian:
+          type: array
+          items: { type: object, properties: { tanggal: { type: string, format: date }, laporan: { type: integer }, pegawai: { type: integer } } }
+        per_unit:
+          type: array
+          items: { type: object, properties: { unit_kerja: { type: string }, laporan: { type: integer }, pegawai: { type: integer } } }
+
+    Unit:
+      type: object
+      properties:
+        id: { type: integer }
+        nama: { type: string }
+        jumlah_pegawai: { type: integer, description: Hanya pada daftar. }
+
+    Log:
+      type: object
+      properties:
+        id: { type: integer }
+        waktu: { type: string, format: date-time }
+        pelaku: { type: string }
+        aksi: { type: string }
+        target: { type: string, nullable: true }
+        detail: { type: object, nullable: true }
+
+    Periode:
+      type: object
+      properties:
+        dari: { type: string, format: date }
+        sampai: { type: string, format: date }
+
+    Halaman:
+      type: object
+      properties:
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
 
     Error:
       type: object

@@ -2,36 +2,9 @@ const express = require('express');
 const moment = require('moment');
 const { apiKeyAuth } = require('../utils/apiAuth');
 const { mediaTypeFromName } = require('../utils/media');
-
-const DEFAULT_LIMIT = 100;
-const MAX_LIMIT = 500;
-
-class QueryError extends Error {}
-
-function readParam(query, name) {
-  const value = query[name];
-  if (value === undefined || value === '') return null;
-  if (typeof value !== 'string') throw new QueryError(`Parameter "${name}" hanya boleh diisi sekali.`);
-  return value;
-}
-
-function readDate(query, name, format) {
-  const value = readParam(query, name);
-  if (value === null) return null;
-  const parsed = moment(value, format, true);
-  if (!parsed.isValid()) throw new QueryError(`Format "${name}" tidak valid.`);
-  return parsed;
-}
-
-function readInt(query, name, fallback, max) {
-  const value = readParam(query, name);
-  if (value === null) return fallback;
-  const number = Number(value);
-  if (!Number.isInteger(number) || number < 1 || number > max) {
-    throw new QueryError(`"${name}" harus bilangan 1 s.d ${max}.`);
-  }
-  return number;
-}
+const {
+  readParam, readDate, readPaging, dateRange,
+} = require('../utils/query');
 
 function parseListQuery(query) {
   return {
@@ -39,8 +12,7 @@ function parseListQuery(query) {
     to: readDate(query, 'sampai', 'YYYY-MM-DD')?.endOf('day').toDate() ?? null,
     updatedSince: readDate(query, 'diperbarui_sejak', moment.ISO_8601)?.toDate() ?? null,
     nip: readParam(query, 'nip'),
-    page: readInt(query, 'page', 1, 1000000),
-    limit: readInt(query, 'limit', DEFAULT_LIMIT, MAX_LIMIT),
+    ...readPaging(query),
   };
 }
 
@@ -69,22 +41,10 @@ module.exports = (db, { storageUrl }) => {
   router.use(apiKeyAuth(db));
 
   router.get('/laporan', async (req, res) => {
-    let filter;
-    try {
-      filter = parseListQuery(req.query);
-    } catch (err) {
-      if (err instanceof QueryError) return res.status(400).json({ error: err.message });
-      throw err;
-    }
-
+    const filter = parseListQuery(req.query);
     const { Op } = db.Sequelize;
     const where = {};
-    if (filter.from || filter.to) {
-      where.createdAt = {
-        ...(filter.from && { [Op.gte]: filter.from }),
-        ...(filter.to && { [Op.lte]: filter.to }),
-      };
-    }
+    if (filter.from || filter.to) where.createdAt = dateRange(Op, filter.from, filter.to);
     if (filter.updatedSince) where.updatedAt = { [Op.gte]: filter.updatedSince };
     if (filter.nip) {
       const owners = await db.UserProfile.findAll({ where: { nip: filter.nip } });
@@ -110,3 +70,5 @@ module.exports = (db, { storageUrl }) => {
 
   return router;
 };
+
+module.exports.serializeReport = serializeReport;

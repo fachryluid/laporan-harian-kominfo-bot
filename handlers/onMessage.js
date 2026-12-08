@@ -11,6 +11,7 @@ const { createUploadName, uploadPath, storeUpload, removeUpload } = require('../
 const { runForUser } = require('../utils/userQueue');
 const { logEvent } = require('../utils/logger');
 const { isAiEnabled } = require('../utils/settings');
+const { accessDenial } = require('../utils/access');
 const {
   EDIT_PROMPT, editReport, reportSummary, savedReportMarkup,
 } = require('../utils/reports');
@@ -79,6 +80,13 @@ module.exports = function (bot) {
         + 'Setelah profil lengkap, silakan kirim ulang laporan Anda.';
 
       await bot.sendMessage(chatId, pesanPeringatan, { parse_mode: 'Markdown' });
+      return;
+    }
+
+    // Setelah cek profil: pendaftar perlu mengisi profil agar bisa dinilai admin.
+    const denial = accessDenial(userProfile);
+    if (denial) {
+      await bot.sendMessage(chatId, denial);
       return;
     }
 

@@ -1,6 +1,10 @@
 const express = require('express');
 const { adminAuth, generateKey } = require('../utils/apiAuth');
-const { logEvent } = require('../utils/logger');
+const adminPegawai = require('./adminPegawai');
+const adminRekap = require('./adminRekap');
+const adminUnit = require('./adminUnit');
+const { recordAdminAction } = require('../utils/audit');
+const { readPaging } = require('../utils/query');
 
 const publicFields = (record) => ({
   id: record.id,
@@ -12,10 +16,31 @@ const publicFields = (record) => ({
   last_used_at: record.last_used_at ?? null,
 });
 
-/** Manajemen API key. Dipanggil oleh backend website admin, bukan dari browser. */
-module.exports = (db, authOptions) => {
+/** API admin. Dipanggil oleh backend website admin, bukan dari browser. */
+module.exports = (db, { storageUrl, ...authOptions }) => {
   const router = express.Router();
   router.use(adminAuth(authOptions), express.json({ limit: '10kb' }));
+  router.use('/pegawai', adminPegawai(db, { storageUrl }));
+  router.use('/units', adminUnit(db));
+  router.use(adminRekap(db));
+
+  router.get('/logs', async (req, res) => {
+    const { page, limit } = readPaging(req.query);
+    const { rows, count } = await db.AdminLog.findAndCountAll({
+      order: [['id', 'DESC']], limit, offset: (page - 1) * limit,
+    });
+    res.json({
+      data: rows.map((row) => ({
+        id: row.id,
+        waktu: row.createdAt,
+        pelaku: row.actor,
+        aksi: row.action,
+        target: row.target,
+        detail: row.detail ? JSON.parse(row.detail) : null,
+      })),
+      meta: { page, limit, total: count },
+    });
+  });
 
   router.get('/keys', async (req, res) => {
     const records = await db.ApiKey.findAll({ order: [['id', 'DESC']] });
@@ -38,7 +63,7 @@ module.exports = (db, authOptions) => {
 
     const { key, prefix, hash } = generateKey();
     const record = await db.ApiKey.create({ name, prefix, key_hash: hash, expires_at: expiresAt });
-    logEvent({ event: 'admin_api', action: 'key_create', status: 'success', extra: { id: record.id } });
+    await recordAdminAction(db, req, 'key_buat', record.id, { name });
 
     // Satu-satunya kesempatan key asli ditampilkan.
     return res.status(201).json({ data: { ...publicFields(record), key } });
@@ -50,7 +75,7 @@ module.exports = (db, authOptions) => {
 
     // Dicabut, bukan dihapus, agar riwayatnya tetap ada.
     if (!record.revoked_at) await record.update({ revoked_at: new Date() });
-    logEvent({ event: 'admin_api', action: 'key_revoke', status: 'success', extra: { id: record.id } });
+    await recordAdminAction(db, req, 'key_cabut', record.id, { name: record.name });
     return res.json({ data: publicFields(record) });
   });
 

@@ -2,6 +2,7 @@ const moment = require('moment');
 require('moment/locale/id');
 const db = require('../models');
 const { escapeHtml, truncate } = require('./helpers');
+const { accessDenial } = require('./access');
 
 // Penanda pada pesan permintaan edit; balasan ke pesan ini dianggap deskripsi baru.
 const EDIT_PROMPT = /^✏️ Edit laporan #(\d+)/;
@@ -50,6 +51,9 @@ function sendEditPrompt(bot, chatId, report) {
 async function editReport(userId, reportId, input) {
   const deskripsi = input?.trim();
   if (!deskripsi) return { text: '⚠️ Deskripsi baru tidak boleh kosong.' };
+
+  const denial = accessDenial(await db.UserProfile.findByPk(userId));
+  if (denial) return { text: denial };
 
   const report = await db.Laporan.findOne({ where: { id: reportId, user_id: userId } });
   if (!report) return { text: '⚠️ Laporan tidak ditemukan atau sudah dihapus.' };

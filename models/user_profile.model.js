@@ -22,6 +22,10 @@ module.exports = (sequelize, Sequelize) => {
       allowNull: false,
       defaultValue: true,
     },
+    status: {
+      type: Sequelize.STRING(10),
+      allowNull: true,
+    },
     unit_kerja: {
       type: Sequelize.STRING(200),
       allowNull: true,
